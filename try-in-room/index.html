@@ -43,7 +43,13 @@ h1 em{font-style:italic;color:var(--rose)}
 #stage{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;display:none}
 #stage.on{display:block}
 #room,#live{display:block;width:100%;height:auto;pointer-events:none}
-.livebar{display:flex;gap:8px;padding:10px;border:1px solid var(--line);border-top:0;background:var(--card)}.livebar .btn{flex:1 1 0}
+#live{max-height:62vh;object-fit:cover}
+.livebar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#1F1A15}
+.shutter{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:transparent;padding:4px;cursor:pointer;flex:none}
+.shutter span{display:block;width:100%;height:100%;border-radius:50%;background:#fff}
+.shutter:active span{transform:scale(.9)}
+.lclose{min-width:72px;min-height:44px;border:1px solid rgba(255,255,255,.8);background:rgba(0,0,0,.35);color:#fff;cursor:pointer;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase}
+.lsp{width:72px}
 .item{position:absolute;left:0;top:0;transform-origin:50% 100%;cursor:grab;touch-action:none}
 .item canvas{display:block;width:100%;height:100%;pointer-events:none}
 .item .shd{position:absolute;left:-6%;right:-6%;bottom:-3%;height:12%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.28),rgba(0,0,0,.12) 50%,rgba(0,0,0,0) 72%);pointer-events:none;z-index:-1}
@@ -112,10 +118,11 @@ h1 em{font-style:italic;color:var(--rose)}
           <video id="live" playsinline muted autoplay hidden></video>
           <div id="hint" class="hint">Pick a piece below. Drag to move, pinch to resize.</div>
         </div>
-      </div>
-      <div id="liveBar" class="livebar" hidden>
-        <button id="snap" class="btn" type="button">Capture photo</button>
-        <button id="liveClose" class="btn line" type="button">Close camera</button>
+          <div id="liveBar" class="livebar" hidden>
+            <button id="liveClose" class="lclose" type="button" aria-label="Close camera">Close</button>
+            <button id="snap" class="shutter" type="button" aria-label="Take photo"><span></span></button>
+            <span class="lsp" aria-hidden="true"></span>
+          </div>
       </div>
       <p id="camMsg" class="note" hidden></p>
       <div class="pick">
@@ -236,6 +243,7 @@ function startLive(){
     v.onloadedmetadata=function(){v.play().catch(function(){});
       room.hidden=true;$("empty").style.display="none";stage.classList.add("on");$("liveBar").hidden=false;$("actions").classList.remove("on");
       items.forEach(layout);showHint();
+      try{stage.scrollIntoView({block:"start",behavior:"auto"})}catch(e){}
       var c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;
       setTimeout(function(){try{c.getContext("2d").drawImage(v,0,0);measureLight(c);items.forEach(retint)}catch(e){}},600);
     };
@@ -248,7 +256,11 @@ $("liveBtn").addEventListener("click",startLive);
 $("liveClose").addEventListener("click",function(){stopLive();if(room.getAttribute("src")){room.hidden=false;$("actions").classList.add("on");items.forEach(layout)}else{stage.classList.remove("on");$("empty").style.display=""}});
 $("snap").addEventListener("click",function(){
   var v=$("live");if(!v.videoWidth) return;
-  var c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
+  /* save exactly the part of the camera picture that was on screen */
+  var vw=v.videoWidth,vh=v.videoHeight,bw=v.clientWidth,bh=v.clientHeight,k=Math.max(bw/vw,bh/vh);
+  var sw=bw/k,sh=bh/k,sx=(vw-sw)/2,sy=(vh-sh)/2;
+  var c=document.createElement("canvas");c.width=Math.round(sw);c.height=Math.round(sh);
+  c.getContext("2d").drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
   setRoom(c.toDataURL("image/jpeg",0.92),true);
 });
 $("sample").addEventListener("click",function(){setRoom("img/sample-room.webp")});
